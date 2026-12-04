@@ -1,0 +1,28 @@
+<resources>
+    <!-- Identitas & Autentikasi -->
+    <string name="app_name">Period Tracker</string>
+    <string name="welcome_title">Halo, Cantik! 🌸</string>
+    <string name="welcome_subtitle">Catat siklusmu agar lebih peduli dengan tubuhmu</string>
+    <string name="btn_login">Masuk</string>
+    <string name="btn_register">Daftar Akun Baru</string>
+    <string name="btn_logout">Keluar Akun</string>
+
+    <!-- Navigasi Utama -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_calendar">Kalender</string>
+    <string name="nav_care">Perawatan</string>
+    <string name="nav_profile">Profil</string>
+
+    <!-- Pencarian, State & Catatan -->
+    <string name="search_hint">Cari tanggal, volume (Deras/Sedang), atau gejala…</string>
+    <string name="empty_data">Belum ada catatan siklus haid.\nTekan tombol + di bawah untuk menambah.</string>
+    <string name="search_not_found">Catatan tidak ditemukan untuk kata kunci tersebut.</string>
+    <string name="loading_data">Memuat data siklus…</string>
+    <string name="error_network">Gagal terhubung ke jaringan. Periksa koneksi internetmu.</string>
+
+    <!-- Fitur Profil & Pengingat -->
+    <string name="smart_reminder_title">Pengingat Cerdas</string>
+    <string name="smart_reminder_desc">Pembalut, persiapan haid, air minum</string>
+    <string name="security_lock_title">Keamanan Aplikasi</string>
+    <string name="export_pdf_title">Unduh Laporan Siklus (PDF)</string>
+</resources>

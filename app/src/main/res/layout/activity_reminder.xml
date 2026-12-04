@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_cream"
+    android:padding="20dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/btnBackReminder"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="&lt; Kembali"
+            android:textColor="@color/dark_plum"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Pengingat"
+            android:textColor="@color/text_main"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Atur sesuai rutinitasmu"
+            android:textColor="@color/text_muted" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swPembalut"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:checked="true"
+            android:text="Bawa pembalut (3 hari sebelum haid, 08.00)"
+            android:textColor="@color/text_main" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swAirPutih"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:checked="true"
+            android:text="Minum air putih (Setiap 2 jam, 08.00 - 20.00)"
+            android:textColor="@color/text_main" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swDiary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:checked="true"
+            android:text="Isi diary harian (Setiap hari pukul 21.00)"
+            android:textColor="@color/text_main" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swPilKb"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="Pil KB (Setiap hari pukul 20.00)"
+            android:textColor="@color/text_main" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swPrivasi"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:checked="true"
+            android:text="Teks notifikasi samar (Tampil sebagai 'Catatan')"
+            android:textColor="@color/text_main" />
+
+        <Button
+            android:id="@+id/btnTesNotif"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="24dp"
+            android:backgroundTint="@color/primary_berry"
+            android:text="Kirim Tes Notifikasi Sekarang"
+            android:textColor="@color/card_white" />
+    </LinearLayout>
+</ScrollView>

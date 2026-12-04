@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/card_white"
+    android:orientation="vertical"
+    android:padding="22dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="🌡️ Catat Data Tubuh"
+        android:textColor="@color/text_main"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvDialogTanggalTubuh"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="Tersimpan untuk tanggal dipilih"
+        android:textColor="@color/text_muted"
+        android:textSize="12sp" />
+
+    <!-- Input Suhu Basal -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Suhu Basal Tubuh (°C)"
+        android:textColor="@color/primary_berry"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/etInputSuhuDialog"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_pill_unselected"
+        android:hint="Contoh: 36.6"
+        android:inputType="numberDecimal"
+        android:paddingHorizontal="16dp"
+        android:textColor="@color/text_main"
+        android:textSize="14sp" />
+
+    <!-- Input Berat Badan -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Berat Badan (kg)"
+        android:textColor="@color/primary_berry"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/etInputBeratDialog"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_pill_unselected"
+        android:hint="Contoh: 52.5"
+        android:inputType="numberDecimal"
+        android:paddingHorizontal="16dp"
+        android:textColor="@color/text_main"
+        android:textSize="14sp" />
+
+    <!-- Info Riwayat Terakhir -->
+    <TextView
+        android:id="@+id/tvRiwayatTubuhDialog"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:background="#FFF5F7"
+        android:padding="10dp"
+        android:text="Catatan terakhir: Belum ada data tersimpan"
+        android:textColor="@color/text_muted"
+        android:textSize="12sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:orientation="horizontal"
+        android:weightSum="2">
+
+        <Button
+            android:id="@+id/btnBatalTubuh"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:backgroundTint="#FFF5F7"
+            android:text="Batal"
+            android:textColor="@color/text_muted"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnSimpanTubuh"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:backgroundTint="@color/primary_berry"
+            android:text="Simpan Data"
+            android:textColor="@color/card_white"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

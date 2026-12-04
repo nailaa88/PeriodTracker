@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_cream">
+
+    <!-- Top Bar: Tombol Kembali, Judul, & Pensil Edit Nama -->
+    <LinearLayout
+        android:id="@+id/topBarSymptoms"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:background="@color/card_white"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp">
+
+        <ImageView
+            android:id="@+id/btnBackSymptoms"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:contentDescription="Kembali"
+            android:src="@android:drawable/ic_menu_revert"
+            app:tint="@color/text_main" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Tambahkan Gejala"
+            android:textColor="@color/text_main"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/btnEditSymptomMode"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:contentDescription="Ubah nama gejala"
+            android:src="@android:drawable/ic_menu_edit"
+            app:tint="@color/primary_berry" />
+    </LinearLayout>
+
+    <!-- Banner Petunjuk Mode Edit Nama (Muncul saat ikon pensil diklik) -->
+    <TextView
+        android:id="@+id/tvEditModeBanner"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/topBarSymptoms"
+        android:layout_alignParentEnd="true"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/bg_pill_selected"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="6dp"
+        android:text="✏️ Mode edit aktif: ketuk emot untuk ubah nama"
+        android:textColor="@color/card_white"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <!-- Konten Daftar Kategori Emot Gejala -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@id/bottomSaveContainer"
+        android:layout_below="@id/tvEditModeBanner"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="10dp">
+
+        <LinearLayout
+            android:id="@+id/containerSymptomCategories"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="20dp" />
+    </ScrollView>
+
+    <!-- Tombol Simpan Mengambang di Bawah -->
+    <LinearLayout
+        android:id="@+id/bottomSaveContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:background="@color/bg_cream"
+        android:padding="16dp">
+
+        <Button
+            android:id="@+id/btnSimpanGejala"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:backgroundTint="@color/primary_berry"
+            android:text="Simpan"
+            android:textColor="@color/card_white"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</RelativeLayout>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_cream">#141116</color>
+    <color name="card_white">#1F1A22</color>
+    <color name="card_soft_pink">#2C1E28</color>
+    <color name="card_soft_purple">#291E33</color>
+    <color name="primary_berry">#EC407A</color>
+    <color name="dark_plum">#CE93D8</color>
+    <color name="text_main">#F8EEF3</color>
+    <color name="text_muted">#B8A7B0</color>
+    <color name="chip_border">#4A2E3D</color>
+    <color name="fertile_blue">#F06292</color>
+    <color name="fertile_bg">#2C1E28</color>
+    <color name="predict_border">#F48FB1</color>
+</resources>
