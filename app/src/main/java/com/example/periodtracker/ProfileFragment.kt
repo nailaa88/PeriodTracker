@@ -64,7 +64,7 @@ class ProfileFragment : Fragment() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            Toast.makeText(requireContext(), "Izin notifikasi SMS/alarm aktif ✓", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), "Izin notifikasi & alarm aktif ✓", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -99,14 +99,13 @@ class ProfileFragment : Fragment() {
         val db = FirebaseFirestore.getInstance()
         val uid = auth.currentUser?.uid
 
-        // Pastikan izin notifikasi Android 13+ diminta agar muncul gaya SMS di bilah atas HP
         ensureNotificationPermission()
 
         // 1. Info Profil & 3 Kotak Statistik Sinkron Kalender
         refreshProfileHeader(view, prefs)
         syncCycleStatsFromCalendar(view, prefs, uid, db)
 
-        // 2. Ubah Profil (Tambah Foto, Hapus Foto, Edit Nama)
+        // 2. Ubah Profil
         view.findViewById<Button>(R.id.btnUbahProfil).setOnClickListener {
             showEditProfileBottomSheet(view, prefs, uid, db)
         }
@@ -125,7 +124,7 @@ class ProfileFragment : Fragment() {
                 .show()
         }
 
-        // 4. Gaya Pemberitahuan Notifikasi (Gaya SMS Pop-up / Alarm Dering / Senyap) & Jadwal Alarm
+        // 4. Gaya Pemberitahuan Notifikasi & Jadwal Alarm
         setupPengingatAndNotifStyle(view, prefs)
 
         // 5. Mode Gelap (Dark Mode)
@@ -134,7 +133,6 @@ class ProfileFragment : Fragment() {
         val isDark = prefs.getBoolean("dark_mode_enabled", false)
         swDarkMode.isChecked = isDark
         tvStatusDark.text = if (isDark) "Aktif • Tema gelap sedang digunakan" else "Nonaktif • Tema terang lembut"
-
         swDarkMode.setOnCheckedChangeListener { _, isChecked ->
             prefs.edit().putBoolean("dark_mode_enabled", isChecked).apply()
             tvStatusDark.text = if (isChecked) "Aktif • Tema gelap sedang digunakan" else "Nonaktif • Tema terang lembut"
@@ -144,7 +142,7 @@ class ProfileFragment : Fragment() {
             )
         }
 
-        // 5B. Sisipkan Kartu Tombol Mode Kehamilan & HPL di Profil (otomatis tanpa ubah XML)
+        // 5B. Mode Kehamilan & HPL
         injectPregnancyModeCard(view, prefs)
 
         // 6. Artikel Edukasi Siklus & PMS
@@ -152,12 +150,12 @@ class ProfileFragment : Fragment() {
             showEdukasiBottomSheet()
         }
 
-        // 7. Ekspor PDF Lengkap Desain Medis Rapi
+        // 7. Ekspor PDF Lengkap
         view.findViewById<Button>(R.id.btnEksporPdf).setOnClickListener {
             showExportPdfOptionsBottomSheet(prefs, uid, db)
         }
 
-        // 8. Reset Data dengan Dialog Konfirmasi
+        // 8. Reset Data
         view.findViewById<Button>(R.id.btnResetData).setOnClickListener {
             AlertDialog.Builder(requireContext())
                 .setTitle("⚠️ Reset Semua Data?")
@@ -189,7 +187,7 @@ class ProfileFragment : Fragment() {
                 .show()
         }
 
-        // 9. Atur Kunci Aplikasi (Pola 3x3, PIN, Kata Sandi)
+        // 9. Atur Kunci Aplikasi
         updateLockStatusLabel(view, prefs)
         view.findViewById<Button>(R.id.btnAturKunci).setOnClickListener {
             showAturKunciBottomSheet(view, prefs)
@@ -235,7 +233,6 @@ class ProfileFragment : Fragment() {
         }
     }
 
-    // KARTU MODE KEHAMILAN & HPL DI HALAMAN PROFIL
     private fun injectPregnancyModeCard(root: View, prefs: android.content.SharedPreferences) {
         val cardArtikel = root.findViewById<View>(R.id.cardArtikelEdukasi) ?: return
         val parentLayout = cardArtikel.parent as? LinearLayout ?: return
@@ -370,7 +367,6 @@ class ProfileFragment : Fragment() {
         }
     }
 
-    // SINKRONISASI 3 KOTAK STATISTIK DENGAN KALENDER
     private fun syncCycleStatsFromCalendar(
         root: View,
         prefs: android.content.SharedPreferences,
@@ -434,7 +430,6 @@ class ProfileFragment : Fragment() {
         }
     }
 
-    // UBAH PROFIL (PILIH FOTO, HAPUS FOTO, EDIT NAMA)
     private fun showEditProfileBottomSheet(
         rootProfile: View,
         prefs: android.content.SharedPreferences,
@@ -534,7 +529,6 @@ class ProfileFragment : Fragment() {
                 Toast.makeText(requireContext(), "Foto profil dihapus", Toast.LENGTH_SHORT).show()
             }
         }
-
         photoBtnRow.addView(btnPilihFoto)
         photoBtnRow.addView(btnHapusFoto)
 
@@ -600,17 +594,18 @@ class ProfileFragment : Fragment() {
         container.addView(lblNama)
         container.addView(etNama)
         container.addView(btnSimpan)
+
         dialog.setContentView(container)
         dialog.show()
     }
 
-    // GAYA PEMBERITAHUAN NOTIFIKASI SMS / POP-UP / ALARM DERING HP
+    // GAYA PEMBERITAHUAN NOTIFIKASI & PENJADWALAN ALARM
     private fun setupPengingatAndNotifStyle(root: View, prefs: android.content.SharedPreferences) {
         val tvGaya = root.findViewById<TextView>(R.id.tvStatusGayaNotif)
         val tvAktifCount = root.findViewById<TextView>(R.id.tvJumlahPengingatAktif)
 
         fun updateGayaLabel() {
-            val mode = prefs.getString("notif_sound_mode", "popup") ?: "popup"
+            val mode = prefs.getString("notif_sound_mode", "alarm") ?: "alarm"
             tvGaya.text = when (mode) {
                 "alarm" -> "Alarm berbunyi & suara dering"
                 "popup" -> "Notifikasi pesan masuk (seperti SMS)"
@@ -661,7 +656,7 @@ class ProfileFragment : Fragment() {
             container.addView(title)
             container.addView(sub)
 
-            val currentMode = prefs.getString("notif_sound_mode", "popup") ?: "popup"
+            val currentMode = prefs.getString("notif_sound_mode", "alarm") ?: "alarm"
             val options = listOf(
                 Triple(
                     "popup",
@@ -708,6 +703,7 @@ class ProfileFragment : Fragment() {
                         marginEnd = 28
                     }
                 }
+
                 if (isSel) {
                     val radioInner = View(requireContext()).apply {
                         background = GradientDrawable().apply {
@@ -723,6 +719,7 @@ class ProfileFragment : Fragment() {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 }
+
                 val tvL = TextView(requireContext()).apply {
                     text = label
                     textSize = 14.5f
@@ -732,6 +729,7 @@ class ProfileFragment : Fragment() {
                         else Color.parseColor("#2B1B24")
                     )
                 }
+
                 val tvD = TextView(requireContext()).apply {
                     text = desc
                     textSize = 12f
@@ -741,6 +739,7 @@ class ProfileFragment : Fragment() {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = 3 }
                 }
+
                 textCol.addView(tvL)
                 textCol.addView(tvD)
                 row.addView(radioOuter)
@@ -784,30 +783,28 @@ class ProfileFragment : Fragment() {
                 updateCount()
                 if (isChecked) {
                     ensureNotificationPermission()
-                    scheduleDailyPeriodAlarms(prefs)
-                    if (key == "sw_bawa_pembalut" || key == "sw_persiapan_haid") {
-                        val mode = prefs.getString("notif_sound_mode", "popup") ?: "popup"
-                        triggerPreviewNotification(mode)
-                    }
                 }
+                scheduleDailyPeriodAlarms(prefs)
             }
         }
         updateCount()
         scheduleDailyPeriodAlarms(prefs)
     }
 
-    // JADWAL ALARM HARIAN SISTEM ANDROID (MUNCUL DI BILAH ATAS HP SEPERTI SMS)
+    // JADWAL ALARM HARIAN VIA BROADCAST RECEIVER (MUNCUL WALAU APLIKASI DITUTUP)
     private fun scheduleDailyPeriodAlarms(prefs: android.content.SharedPreferences) {
         try {
             val ctx = requireContext()
             val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-            fun setAlarmAt(reqCode: Int, hour: Int, minute: Int, enabled: Boolean, title: String, msg: String) {
-                val intent = Intent(ctx, MainActivity::class.java).apply {
-                    putExtra("notif_title", title)
-                    putExtra("notif_body", msg)
+            fun setExactAlarmAt(reqCode: Int, hour: Int, minute: Int, enabled: Boolean, reminderType: String) {
+                val intent = Intent(ctx, ReminderReceiver::class.java).apply {
+                    putExtra("reminder_type", reminderType)
+                    putExtra("req_code", reqCode)
+                    putExtra("hour", hour)
+                    putExtra("minute", minute)
                 }
-                val pi = PendingIntent.getActivity(
+                val pi = PendingIntent.getBroadcast(
                     ctx,
                     reqCode,
                     intent,
@@ -821,46 +818,68 @@ class ProfileFragment : Fragment() {
                     set(Calendar.HOUR_OF_DAY, hour)
                     set(Calendar.MINUTE, minute)
                     set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
                     if (timeInMillis <= System.currentTimeMillis()) {
                         add(Calendar.DAY_OF_YEAR, 1)
                     }
                 }
-                am.setInexactRepeating(
-                    AlarmManager.RTC_WAKEUP,
-                    cal.timeInMillis,
-                    AlarmManager.INTERVAL_DAY,
-                    pi
-                )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+                } else {
+                    am.setExact(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+                }
             }
 
-            setAlarmAt(
+            // 1. Jangan lupa bawa pembalut -> jam 07.00 pagi
+            setExactAlarmAt(
                 101, 7, 0,
                 prefs.getBoolean("sw_bawa_pembalut", true),
-                "Period Tracker • Pengingat Haid",
-                "Jangan lupa bawa pembalut cadangan & ganti pembalut setiap 4 jam ya!"
+                "pembalut"
             )
-            setAlarmAt(
+
+            // 2. Persiapan haid -> jam 19.00
+            setExactAlarmAt(
                 102, 19, 0,
                 prefs.getBoolean("sw_persiapan_haid", true),
-                "Period Tracker • Persiapan Siklus",
-                "Cek kalender siklusmu untuk persiapan haid & kebutuhan harian."
+                "persiapan"
             )
-            setAlarmAt(
+
+            // 3. Istirahat -> jam 21.30
+            setExactAlarmAt(
                 103, 21, 30,
                 prefs.getBoolean("sw_istirahat", true),
-                "Period Tracker • Waktu Istirahat",
-                "Sudah pukul 21.30, waktunya istirahat agar ritme hormon tetap seimbang."
+                "istirahat"
             )
+
+            // 4. Masa subur -> jam 08.30
+            setExactAlarmAt(
+                104, 8, 30,
+                prefs.getBoolean("sw_masa_subur", true),
+                "masa_subur"
+            )
+
+            // 5. Air minum -> tiap 2 jam dari 08.00 sampai 20.00 (otomatis dicek khusus masa haid di Receiver)
+            val airMinumAktif = prefs.getBoolean("sw_air_minum", true)
+            val jamAirMinum = listOf(8, 10, 12, 14, 16, 18, 20)
+            jamAirMinum.forEachIndexed { idx, jam ->
+                setExactAlarmAt(
+                    200 + idx,
+                    jam,
+                    0,
+                    airMinumAktif,
+                    "air_minum"
+                )
+            }
         } catch (_: Exception) {
         }
     }
 
-    // NOTIFIKASI GAYA SMS MASUK / ALARM DERING DI LAYAR ATAS HP
+    // NOTIFIKASI PRATINJAU SAAT MEMILIH GAYA PEMBERITAHUAN
     private fun triggerPreviewNotification(mode: String) {
         try {
             val ctx = requireContext()
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val channelId = "period_tracker_sms_v3_$mode"
+            val channelId = "period_tracker_sms_v4_$mode"
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val importance = when (mode) {
@@ -872,12 +891,11 @@ class ProfileFragment : Fragment() {
                     "Pesan Pengingat Period Tracker",
                     importance
                 ).apply {
-                    description = "Notifikasi pengingat haid dan kesehatan siklus"
+                    description = "Notifikasi pengingat haid dan aktivitas harian"
                     enableLights(true)
                     lightColor = Color.MAGENTA
                     enableVibration(mode != "silent")
                     vibrationPattern = longArrayOf(0, 350, 200, 350)
-
                     val soundUri = when (mode) {
                         "alarm" -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
@@ -921,8 +939,8 @@ class ProfileFragment : Fragment() {
             )
 
             val bodyText = when (mode) {
-                "alarm" -> "Alarm Haid Aktif! Jangan lupa bawa pembalut cadangan & pantau siklusmu hari ini."
-                "popup" -> "Hai! Pengingat masa haid: jangan lupa siapkan pembalut & minum air putih yang cukup ya."
+                "alarm" -> "Aktivitas hari ini: jangan lupa bawa pembalut ya!"
+                "popup" -> "Aktivitas hari ini: jangan lupa bawa pembalut & minum air putih saat masa haid ya!"
                 else -> "Mode notifikasi senyap diaktifkan."
             }
 
@@ -931,7 +949,7 @@ class ProfileFragment : Fragment() {
                 .setContentTitle("Period Tracker")
                 .setContentText(bodyText)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(bodyText))
-                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setDefaults(if (mode == "silent") 0 else NotificationCompat.DEFAULT_ALL)
                 .setPriority(if (mode == "silent") NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_MAX)
                 .setContentIntent(openAppIntent)
@@ -1027,7 +1045,7 @@ class ProfileFragment : Fragment() {
         dialog.show()
     }
 
-    // EKSPOR PDF: PILIHAN PIL RINGKAS ATAU KETIK SENDIRI JUMLAH BULAN
+    // EKSPOR PDF
     private fun showExportPdfOptionsBottomSheet(
         prefs: android.content.SharedPreferences,
         uid: String?,
@@ -1055,7 +1073,6 @@ class ProfileFragment : Fragment() {
         container.addView(sub)
 
         var isAllHistory = false
-
         val inputRow = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1156,12 +1173,7 @@ class ProfileFragment : Fragment() {
             )
         }
 
-        val presetList = listOf(
-            1 to "1 Bln",
-            3 to "3 Bln",
-            6 to "6 Bln",
-            0 to "Semua"
-        )
+        val presetList = listOf(1 to "1 Bln", 3 to "3 Bln", 6 to "6 Bln", 0 to "Semua")
         val pillViews = mutableListOf<Pair<Int, TextView>>()
 
         fun updatePillSelection(selectedVal: Int) {
@@ -1258,7 +1270,6 @@ class ProfileFragment : Fragment() {
         }
     }
 
-    // GENERATOR PDF DESAIN MEDIS ELEGAN, TERPISAH PER BULAN & PERIODE, TEKS PENUH (WORD-WRAP)
     private fun writePdfToDownloads(
         prefs: android.content.SharedPreferences,
         logs: List<DiaryEntry>,
@@ -1340,7 +1351,6 @@ class ProfileFragment : Fragment() {
             }
 
             var y = 36f
-
             fun checkNewPage(neededHeight: Float = 45f) {
                 if (y + neededHeight > pageHeight - 55f) {
                     drawFooter(canvas, pageNum)
@@ -1352,7 +1362,6 @@ class ProfileFragment : Fragment() {
                 }
             }
 
-            // Pembungkus baris otomatis agar teks panjang tidak terpotong di tepi kanan
             fun wrapTextLines(text: String, paint: Paint, maxWidth: Float): List<String> {
                 val clean = text.replace("\n", " ").trim()
                 if (clean.isEmpty()) return emptyList()
@@ -1383,7 +1392,6 @@ class ProfileFragment : Fragment() {
                 y += 34f
             }
 
-            // HEADER BANNER UTAMA
             val nama = prefs.getString("user_display_name", "Pengguna") ?: "Pengguna"
             val email = FirebaseAuth.getInstance().currentUser?.email ?: "-"
             val siklus = prefs.getInt("panjangSiklus", 26)
@@ -1403,7 +1411,6 @@ class ProfileFragment : Fragment() {
             canvas.drawText("Periode: $periodLabel   •   Dicetak: $tanggalCetak", marginLeft + 18f, y + 48f, subWhitePaint)
             y += 84f
 
-            // BAGIAN 1: RINGKASAN PROFIL & SIKLUS (KARTU BERBINGKAI)
             drawSectionHeader("1. RINGKASAN PROFIL & METRIK SIKLUS")
             val boxTop1 = y
             canvas.drawRoundRect(
@@ -1421,12 +1428,10 @@ class ProfileFragment : Fragment() {
             canvas.drawText("Status Fase Saat Ini : $statusHariIni ($statusHamil)", marginLeft + 14f, boxTop1 + 56f, mutedPaint)
             y = boxTop1 + 80f
 
-            // BAGIAN 2: RIWAYAT PERIODE HAID (DIPISAH RAPI PER SIKLUS & BULAN)
             drawSectionHeader("2. RIWAYAT PERIODE HAID (TERPISAH PER SIKLUS)")
             val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
             val prettyDateFmt = SimpleDateFormat("d MMM yyyy", Locale("id", "ID"))
             val monthYearFmt = SimpleDateFormat("MMMM yyyy", Locale("id", "ID"))
-
             val cutoffCal = Calendar.getInstance().apply {
                 if (monthsFilter > 0) add(Calendar.MONTH, -monthsFilter)
             }
@@ -1438,7 +1443,6 @@ class ProfileFragment : Fragment() {
                 canvas.drawText("Belum ada tanggal haid yang ditandai pada rentang periode ini.", marginLeft + 10f, y, mutedPaint)
                 y += 22f
             } else {
-                // Kelompokkan tanggal berturut-turut menjadi masing-masing periode haid yang terpisah
                 data class CyclePeriod(val startStr: String, val endStr: String, val days: List<String>)
                 val periods = mutableListOf<CyclePeriod>()
                 var idx = 0
@@ -1499,7 +1503,6 @@ class ProfileFragment : Fragment() {
             }
             y += 6f
 
-            // BAGIAN 3: DATA TUBUHKU & IBADAH (PANTAU)
             drawSectionHeader("3. PEMANTAUAN TUBUH & CATATAN IBADAH")
             val boxTop3 = y
             canvas.drawRoundRect(
@@ -1514,16 +1517,11 @@ class ProfileFragment : Fragment() {
             canvas.drawText("Mazhab Fikih : $mazhab     |     Utang Puasa Ramadan : Sisa $sisaPuasa dari $totalPuasa hari", marginLeft + 14f, boxTop3 + 39f, bodyPaint)
             y = boxTop3 + 66f
 
-            // BAGIAN 4: CATATAN GEJALA, MOOD & PERAWATAN (DENGAN DETEKSI FASE: SEBELUM / SAAT / SETELAH HAID)
             val idDateFmt = SimpleDateFormat("d MMMM yyyy", Locale("id", "ID"))
-
-            // Fungsi otomatis menentukan apakah tanggal catatan terjadi Sebelum Haid, Saat Haid, atau Setelah Haid
             fun detectPhaseTag(tanggalStr: String): String {
                 val parsedDate = try { idDateFmt.parse(tanggalStr.trim()) } catch (_: Exception) { null }
                     ?: return "Fase Siklus"
                 val key = isoFmt.format(parsedDate)
-
-                // 1. Cek jika tanggal tersebut sedang masa haid
                 if (allMarked.contains(key)) {
                     var haidKe = 1
                     val temp = Calendar.getInstance().apply { time = parsedDate }
@@ -1533,8 +1531,6 @@ class ProfileFragment : Fragment() {
                     }
                     return "Saat Haid (Hari ke-$haidKe)"
                 }
-
-                // 2. Cek apakah tanggal tersebut H-1 sampai H-7 sebelum awal haid berikutnya
                 val nextPeriodStart = allMarked.firstOrNull { d ->
                     val prevCal = Calendar.getInstance().apply {
                         time = isoFmt.parse(d) ?: parsedDate
@@ -1551,8 +1547,6 @@ class ProfileFragment : Fragment() {
                         }
                     }
                 }
-
-                // 3. Jika sudah melewati haid terakhir -> Masa Suci / Setelah Haid
                 val lastPeriodBefore = allMarked.lastOrNull { it < key }
                 if (lastPeriodBefore != null) {
                     val lastDate = isoFmt.parse(lastPeriodBefore)
@@ -1561,11 +1555,9 @@ class ProfileFragment : Fragment() {
                         return "Setelah Haid / Masa Suci (Hari ke-$daysAfter)"
                     }
                 }
-
                 return "Sebelum Haid / Masa Suci"
             }
 
-            // Gabungkan catatan per tanggal yang sama agar tidak berulang-ulang
             val mergedLogsByDate = linkedMapOf<String, DiaryEntry>()
             logs.sortedByDescending {
                 try { idDateFmt.parse(it.tanggal)?.time ?: 0L } catch (_: Exception) { 0L }
@@ -1590,10 +1582,9 @@ class ProfileFragment : Fragment() {
                     )
                 }
             }
-
             val cleanLogs = mergedLogsByDate.values.toList()
-            drawSectionHeader("4. CATATAN GEJALA, MOOD & PERAWATAN (${cleanLogs.size} Hari Tercatat)")
 
+            drawSectionHeader("4. CATATAN GEJALA, MOOD & PERAWATAN (${cleanLogs.size} Hari Tercatat)")
             if (cleanLogs.isEmpty()) {
                 canvas.drawText("Belum ada catatan gejala atau perawatan yang tersimpan.", marginLeft + 10f, y, mutedPaint)
                 y += 22f
@@ -1604,7 +1595,6 @@ class ProfileFragment : Fragment() {
                 }
 
                 logsByMonth.forEach { (bulanHeader, entriesInMonth) ->
-                    // Pastikan judul bulan + minimal 1 kartu muat di halaman yang sama
                     checkNewPage(95f)
                     canvas.drawText("▸ Bulan $bulanHeader (${entriesInMonth.size} catatan)", marginLeft + 4f, y + 10f, monthGroupPaint)
                     y += 20f
@@ -1618,7 +1608,6 @@ class ProfileFragment : Fragment() {
                         }
                         val wrappedLines = wrapTextLines(keluhanText, bodyPaint, contentWidth - 28f)
                         val cardHeight = 44f + (wrappedLines.size * 14f)
-
                         checkNewPage(cardHeight + 10f)
 
                         val cTop = y
@@ -1631,15 +1620,12 @@ class ProfileFragment : Fragment() {
                             8f, 8f, borderPaint
                         )
 
-                        // Baris 1: Tanggal + Badge Fase (Sebelum Haid / Saat Haid / Setelah Haid)
                         canvas.drawText(
                             "Tanggal ${log.tanggal}   •   [$faseLabel]",
                             marginLeft + 14f,
                             cTop + 16f,
                             boldDarkPaint
                         )
-
-                        // Baris 2: Info Aliran & Mood
                         canvas.drawText(
                             "Aliran: ${log.aliran}   •   Mood: ${log.mood}",
                             marginLeft + 14f,
@@ -1647,13 +1633,11 @@ class ProfileFragment : Fragment() {
                             monthGroupPaint
                         )
 
-                        // Baris 3+: Keluhan & Perawatan lengkap (word-wrapped)
                         var lineY = cTop + 47f
                         wrappedLines.forEach { line ->
                             canvas.drawText(line, marginLeft + 14f, lineY, bodyPaint)
                             lineY += 14f
                         }
-
                         y = cTop + cardHeight + 8f
                     }
                     y += 6f
@@ -1695,7 +1679,7 @@ class ProfileFragment : Fragment() {
         }
     }
 
-    // ATUR KUNCI APLIKASI LENGKAP: PILIH POLA 3x3 INTERAKTIF, PIN ANGKA, ATAU KATA SANDI
+    // ATUR KUNCI APLIKASI
     private fun showAturKunciBottomSheet(rootProfile: View, prefs: android.content.SharedPreferences) {
         val dialog = BottomSheetDialog(requireContext())
         val scroll = ScrollView(requireContext())
@@ -1868,6 +1852,7 @@ class ProfileFragment : Fragment() {
         container.addView(etSecretInput)
         container.addView(btnSimpanKunci)
         container.addView(btnNonaktifkan)
+
         scroll.addView(container)
         dialog.setContentView(scroll)
         dialog.show()
@@ -1910,7 +1895,6 @@ class ProfileFragment : Fragment() {
         }
     }
 
-    // KOMPONEN GAMBAR POLA KUNCI 3x3 INTERAKTIF
     private class PatternGridView(
         context: Context,
         private val onPatternCompleted: (String) -> Unit

@@ -28,7 +28,6 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <!-- Avatar Foto / Inisial -->
                 <FrameLayout
                     android:layout_width="68dp"
                     android:layout_height="68dp">
@@ -338,7 +337,7 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- PILIHAN GAYA NOTIFIKASI (Pesan Kuncup / Alarm Suara / Senyap) -->
+                    <!-- PILIHAN GAYA NOTIFIKASI -->
                     <LinearLayout
                         android:id="@+id/btnPilihGayaNotif"
                         android:layout_width="match_parent"
@@ -367,7 +366,7 @@
                                 android:id="@+id/tvStatusGayaNotif"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Aktif: Notifikasi Pesan Kuncup (Pop-up)"
+                                android:text="Alarm berbunyi &amp; suara dering"
                                 android:textColor="#6A1B9A"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -420,7 +419,7 @@
                             android:checked="true" />
                     </LinearLayout>
 
-                    <!-- Jangan Lupa Bawa Pembalut -->
+                    <!-- Jangan Lupa Bawa Pembalut (Jam 07.00 pagi) -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -447,7 +446,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Pengingat pagi saat menjelang &amp; masa haid"
+                                android:text="Jam 07.00 pagi • Aktivitas hari ini: bawa pembalut"
                                 android:textColor="#6D5A64"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -498,7 +497,7 @@
                             android:checked="true" />
                     </LinearLayout>
 
-                    <!-- Air Minum -->
+                    <!-- Air Minum (Khusus Masa Haid) -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -525,7 +524,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Target 8 gelas • tiap 2 jam"
+                                android:text="Khusus masa haid saja • tiap 2 jam (08.00 - 20.00)"
                                 android:textColor="#6D5A64"
                                 android:textSize="11sp" />
                         </LinearLayout>
