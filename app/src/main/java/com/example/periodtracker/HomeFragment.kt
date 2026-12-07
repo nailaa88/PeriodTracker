@@ -20,6 +20,8 @@ import androidx.fragment.app.Fragment
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import org.json.JSONArray
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -36,6 +38,7 @@ class HomeFragment : Fragment() {
     private val keyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private val headerDateFormat = SimpleDateFormat("EEEE, d MMMM", Locale("id", "ID"))
     private val shortDateFormat = SimpleDateFormat("d MMM", Locale("id", "ID"))
+    private val fullDisplayFormat = SimpleDateFormat("d MMMM yyyy", Locale("id", "ID"))
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -159,6 +162,16 @@ class HomeFragment : Fragment() {
         val localSavedSymptoms = prefs.getStringSet("symptoms_$todayKey", emptySet()) ?: emptySet()
         selectedSymptomsToday.clear()
         selectedSymptomsToday.addAll(localSavedSymptoms)
+
+        // Sinkronkan juga jika baru menambah gejala dari SymptomsActivity (+ Catat lebih banyak)
+        if (selectedSymptomsToday.isNotEmpty()) {
+            sinkronGejalaKePantau(
+                prefs = prefs,
+                todayKey = todayKey,
+                todayDisplay = fullDisplayFormat.format(todayCal.time),
+                gejalaList = selectedSymptomsToday.toList()
+            )
+        }
 
         val namaLokal = prefs.getString("user_display_name", prefs.getString("namaPanggilan", "fira")) ?: "fira"
         view?.let {
@@ -544,11 +557,16 @@ class HomeFragment : Fragment() {
 
     private fun simpanGejalaHariIni() {
         val todayKey = keyFormat.format(todayCal.time)
+        val todayDisplay = fullDisplayFormat.format(todayCal.time)
         val gejalaList = selectedSymptomsToday.toList()
-        requireContext().getSharedPreferences("PeriodTrackerPrefs", Context.MODE_PRIVATE)
-            .edit()
+        val prefs = requireContext().getSharedPreferences("PeriodTrackerPrefs", Context.MODE_PRIVATE)
+
+        prefs.edit()
             .putStringSet("symptoms_$todayKey", selectedSymptomsToday.toSet())
             .apply()
+
+        // Sinkronkan otomatis ke daftar "Siklusku & Catatan Haid" di halaman Pantau
+        sinkronGejalaKePantau(prefs, todayKey, todayDisplay, gejalaList)
 
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (uid != null) {
@@ -571,9 +589,55 @@ class HomeFragment : Fragment() {
         }
         Toast.makeText(
             requireContext(),
-            if (gejalaList.isEmpty()) "Gejala hari ini dikosongkan" else "Gejala diperbarui ✓",
+            if (gejalaList.isEmpty()) "Gejala hari ini dikosongkan" else "Gejala diperbarui & tersinkron ke Pantau ✓",
             Toast.LENGTH_SHORT
         ).show()
+    }
+
+    private fun sinkronGejalaKePantau(
+        prefs: android.content.SharedPreferences,
+        todayKey: String,
+        todayDisplay: String,
+        gejalaList: List<String>
+    ) {
+        val raw = prefs.getString("pantau_diary_logs_json", "[]") ?: "[]"
+        val arr = try {
+            JSONArray(raw)
+        } catch (_: Exception) {
+            JSONArray()
+        }
+        val newArr = JSONArray()
+        val autoId = "beranda_symptoms_$todayKey"
+
+        // Salin item lama selain entri otomatis hari ini
+        for (i in 0 until arr.length()) {
+            val obj = arr.getJSONObject(i)
+            if (obj.optString("id") != autoId) {
+                newArr.put(obj)
+            }
+        }
+
+        // Jika ada gejala dipilih, masukkan di urutan paling atas daftar Pantau
+        if (gejalaList.isNotEmpty()) {
+            val isHaid = markedPeriodDates.contains(todayKey)
+            val entryObj = JSONObject().apply {
+                put("id", autoId)
+                put("userId", FirebaseAuth.getInstance().currentUser?.uid ?: "local_user")
+                put("tanggal", todayDisplay)
+                put("aliran", if (isHaid) "Haid Sedang" else "Tidak Haid")
+                put("gejala", gejalaList.joinToString(", "))
+                put("mood", if (gejalaList.contains("Mudah Marah")) "Sensitif" else "Tenang")
+                put("catatan", "Dicatat dari Gejala Hari Ini di Beranda")
+            }
+            val finalArr = JSONArray()
+            finalArr.put(entryObj)
+            for (i in 0 until newArr.length()) {
+                finalArr.put(newArr.getJSONObject(i))
+            }
+            prefs.edit().putString("pantau_diary_logs_json", finalArr.toString()).apply()
+        } else {
+            prefs.edit().putString("pantau_diary_logs_json", newArr.toString()).apply()
+        }
     }
 
     private fun resetTime(cal: Calendar): Calendar {
