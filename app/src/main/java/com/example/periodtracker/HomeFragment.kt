@@ -17,7 +17,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -26,12 +25,10 @@ import java.util.Calendar
 import java.util.Locale
 
 class HomeFragment : Fragment() {
-
     private var gelasAir = 0
     private val targetAir = 8
     private var panjangSiklus = 26
     private var lamaHaid = 10
-
     private val markedPeriodDates = mutableSetOf<String>()
     private val selectedSymptomsToday = mutableSetOf<String>()
 
@@ -57,6 +54,9 @@ class HomeFragment : Fragment() {
         val todayKey = keyFormat.format(todayCal.time)
         val prefs = requireContext().getSharedPreferences("PeriodTrackerPrefs", Context.MODE_PRIVATE)
 
+        // Muat data tanggal haid & siklus tersimpan secara lokal terlebih dahulu
+        muatSiklusDariPrefs(prefs)
+
         tvHeaderTanggal.text = headerDateFormat.format(todayCal.time).replaceFirstChar { it.uppercase() }
         renderStripMingguan(view)
 
@@ -66,7 +66,7 @@ class HomeFragment : Fragment() {
         gelasAir = prefs.getInt("water_$todayKey", 0)
         tvAirMinum.text = "$gelasAir/$targetAir gelas"
         renderWaterDots(view, gelasAir)
-        renderSixCycleBars(view, panjangSiklus)
+        updateTampilanSiklusBeranda(view)
 
         val isSiapToday = prefs.getBoolean("pad_ready_$todayKey", false)
         btnSudahSiap.text = if (isSiapToday) "Tersimpan ✓" else "Sudah siap"
@@ -95,7 +95,6 @@ class HomeFragment : Fragment() {
                 Toast.makeText(requireContext(), "Haid hari ini tercatat & tersinkron ke Kalender 🌸", Toast.LENGTH_SHORT).show()
             }
             prefs.edit().putStringSet("markedPeriodDates", markedPeriodDates.toSet()).apply()
-
             if (uid != null) {
                 val sorted = markedPeriodDates.sorted()
                 FirebaseFirestore.getInstance().collection("users").document(uid)
@@ -155,6 +154,8 @@ class HomeFragment : Fragment() {
         val todayKey = keyFormat.format(todayCal.time)
         val prefs = requireContext().getSharedPreferences("PeriodTrackerPrefs", Context.MODE_PRIVATE)
 
+        muatSiklusDariPrefs(prefs)
+
         val localSavedSymptoms = prefs.getStringSet("symptoms_$todayKey", emptySet()) ?: emptySet()
         selectedSymptomsToday.clear()
         selectedSymptomsToday.addAll(localSavedSymptoms)
@@ -166,8 +167,19 @@ class HomeFragment : Fragment() {
                 headerDateFormat.format(todayCal.time).replaceFirstChar { c -> c.uppercase() }
             renderOnlySelectedSymptoms(it)
             renderWaterDots(it, gelasAir)
+            renderStripMingguan(it)
             updateTampilanSiklusBeranda(it)
             loadUserDataFromFirestore(it)
+        }
+    }
+
+    private fun muatSiklusDariPrefs(prefs: android.content.SharedPreferences) {
+        panjangSiklus = prefs.getInt("panjangSiklus", 26)
+        lamaHaid = prefs.getInt("lamaHaid", 10)
+        val savedDates = prefs.getStringSet("markedPeriodDates", null)
+        if (savedDates != null) {
+            markedPeriodDates.clear()
+            markedPeriodDates.addAll(savedDates)
         }
     }
 
@@ -201,7 +213,6 @@ class HomeFragment : Fragment() {
         val sortedDates = markedPeriodDates.sorted()
         val cycleStarts = mutableListOf<Calendar>()
         val periodLengths = mutableListOf<Int>()
-
         var i = 0
         while (i < sortedDates.size) {
             val startCal = Calendar.getInstance().apply {
@@ -232,10 +243,8 @@ class HomeFragment : Fragment() {
         // 3. Perbarui rata-rata siklus & rata-rata haid secara otomatis
         val avgSiklus = if (realCycleGaps.isNotEmpty()) realCycleGaps.average().toInt() else currentCycle
         val avgHaid = if (periodLengths.isNotEmpty()) periodLengths.average().toInt() else lamaHaid
-
         panjangSiklus = avgSiklus
         lamaHaid = avgHaid
-
         rootView.findViewById<TextView?>(R.id.tvAnalisisSiklus)?.text = "$avgSiklus hari"
         rootView.findViewById<TextView?>(R.id.tvAnalisisHaid)?.text = "$avgHaid hari"
 
@@ -249,7 +258,6 @@ class HomeFragment : Fragment() {
         }
 
         val maxCycle = history.maxOrNull()?.toFloat() ?: 32f
-
         history.forEachIndexed { idx, days ->
             val isLatest = idx == history.lastIndex
             val col = LinearLayout(requireContext()).apply {
@@ -259,11 +267,9 @@ class HomeFragment : Fragment() {
                     setMargins(6, 0, 6, 0)
                 }
             }
-
             val barHeight = (((days - 18).coerceAtLeast(4) / (maxCycle - 18f).coerceAtLeast(10f)) * 135)
                 .toInt()
                 .coerceIn(32, 145)
-
             val bar = View(requireContext()).apply {
                 background = GradientDrawable().apply {
                     cornerRadius = 18f
@@ -274,7 +280,6 @@ class HomeFragment : Fragment() {
                 }
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, barHeight)
             }
-
             col.addView(bar)
             barBox.addView(col)
         }
@@ -289,7 +294,6 @@ class HomeFragment : Fragment() {
             orientation = LinearLayout.VERTICAL
             setPadding(40, 40, 40, 40)
         }
-
         val container = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 44, 48, 44)
@@ -304,7 +308,6 @@ class HomeFragment : Fragment() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-
         val tvTitle = TextView(requireContext()).apply {
             text = "Pengingat Hari Ini"
             textSize = 20f
@@ -312,7 +315,6 @@ class HomeFragment : Fragment() {
             setTextColor(Color.parseColor("#2B1B24"))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-
         val btnClose = TextView(requireContext()).apply {
             text = "✕"
             textSize = 15f
@@ -326,7 +328,6 @@ class HomeFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(68, 68)
             setOnClickListener { dialog.dismiss() }
         }
-
         headerRow.addView(tvTitle)
         headerRow.addView(btnClose)
         container.addView(headerRow)
@@ -338,7 +339,6 @@ class HomeFragment : Fragment() {
             "popup" -> "Pesan masuk (seperti SMS)"
             else -> "Mode senyap"
         }
-
         val tvSubMode = TextView(requireContext()).apply {
             text = "$modeText  •  Jam tenang ${if (jamTenang) "aktif" else "nonaktif"}"
             textSize = 12.5f
@@ -352,7 +352,6 @@ class HomeFragment : Fragment() {
 
         // Daftar Pengingat Aktif
         val activeNotifs = mutableListOf<Pair<String, String>>()
-
         if (prefs.getBoolean("sw_bawa_pembalut", true)) {
             activeNotifs.add("Siapkan pembalut cadangan" to "Pengingat pagi sebelum beraktivitas")
         }
@@ -384,7 +383,6 @@ class HomeFragment : Fragment() {
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(4, 18, 4, 18)
                 }
-
                 val dot = View(requireContext()).apply {
                     background = GradientDrawable().apply {
                         shape = GradientDrawable.OVAL
@@ -394,19 +392,16 @@ class HomeFragment : Fragment() {
                         marginEnd = 24
                     }
                 }
-
                 val textCol = LinearLayout(requireContext()).apply {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 }
-
                 val tvJ = TextView(requireContext()).apply {
                     text = judul
                     textSize = 14.5f
                     setTypeface(null, Typeface.BOLD)
                     setTextColor(Color.parseColor("#2B1B24"))
                 }
-
                 val tvK = TextView(requireContext()).apply {
                     text = ket
                     textSize = 12f
@@ -416,7 +411,6 @@ class HomeFragment : Fragment() {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = 3 }
                 }
-
                 textCol.addView(tvJ)
                 textCol.addView(tvK)
                 row.addView(dot)
@@ -462,8 +456,8 @@ class HomeFragment : Fragment() {
             }
         }
         container.addView(btnTes)
-
         outerWrapper.addView(container)
+
         dialog.setContentView(outerWrapper)
         dialog.window?.apply {
             setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
@@ -513,7 +507,6 @@ class HomeFragment : Fragment() {
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 )
             }
-
             chosenList.chunked(2).forEach { pair ->
                 val row = LinearLayout(requireContext()).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -522,7 +515,6 @@ class HomeFragment : Fragment() {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = 20 }
                 }
-
                 pair.forEach { symptomName ->
                     val pill = TextView(requireContext()).apply {
                         text = "$symptomName  ✕"
@@ -545,7 +537,6 @@ class HomeFragment : Fragment() {
                 }
                 dynamicBox.addView(row)
             }
-
             val insertIndex = cardContent.indexOfChild(lastRow).coerceAtLeast(1)
             cardContent.addView(dynamicBox, insertIndex)
         }
@@ -599,7 +590,6 @@ class HomeFragment : Fragment() {
             firstDayOfWeek = Calendar.MONDAY
             set(Calendar.DAY_OF_WEEK, Calendar.MONDAY)
         }
-
         val dayLabelIds = listOf(
             R.id.tvWeekDay1, R.id.tvWeekDay2, R.id.tvWeekDay3,
             R.id.tvWeekDay4, R.id.tvWeekDay5, R.id.tvWeekDay6, R.id.tvWeekDay7
@@ -736,6 +726,7 @@ class HomeFragment : Fragment() {
         val todayKey = keyFormat.format(todayCal.time)
         val lastStart = getLatestCycleStart()
         val durasiAktual = getLastCycleDuration()
+
         val predStart = (lastStart.clone() as Calendar).apply {
             add(Calendar.DAY_OF_MONTH, panjangSiklus)
         }
@@ -762,7 +753,6 @@ class HomeFragment : Fragment() {
             val diffDays = ((resetTime(todayCal).timeInMillis - hphtMillis) / (1000 * 60 * 60 * 24)).toInt().coerceAtLeast(0)
             val weeks = diffDays / 7
             val remDays = diffDays % 7
-
             val hplCal = Calendar.getInstance().apply {
                 timeInMillis = hphtMillis
                 add(Calendar.DAY_OF_YEAR, 280)
@@ -773,7 +763,6 @@ class HomeFragment : Fragment() {
                 weeks < 28 -> "Trimester 2"
                 else -> "Trimester 3"
             }
-
             tvLabelAtasLingkaran?.text = "Usia Kehamilan"
             tvAngkaLingkaran.text = "$weeks"
             tvSubLingkaran?.text = "minggu $remDays hari"
@@ -810,7 +799,21 @@ class HomeFragment : Fragment() {
                 tvPengingatSub?.text = "Sedang masa haid"
             }
 
-            // 3. Terlambat haid (tanggal perkiraan sudah terlewat) + Notifikasi & saran medis bertingkat
+            // 3. Tepat di hari prediksi haid (Hari-H) namun belum dicatat
+            sisaHari == 0 -> {
+                btnMulaiHaid.visibility = View.VISIBLE
+                tvLabelAtasLingkaran?.text = "Prediksi Haid"
+                tvAngkaLingkaran.text = "Hari Ini"
+                tvSubLingkaran?.text = "siap sedia"
+                tvHaidBerikutnya.text = "Perkiraan mulai hari ini (${shortDateFormat.format(predStart.time)})"
+                tvSubSiklus.text = "Siklus ke-$panjangSiklus hari • Belum dicatat"
+                btnMulaiHaid.text = "Mulai Haid"
+                tvFaseStatus?.text = "Prediksi Haid Hari Ini"
+                tvTipsFase?.text = "Siklusmu diprediksi mulai hari ini. Siapkan pembalut dan ketuk 'Mulai Haid' jika sudah mulai."
+                tvPengingatSub?.text = "Prediksi haid hari ini"
+            }
+
+            // 4. Terlambat haid (tanggal perkiraan sudah terlewat) + Notifikasi & saran medis bertingkat
             sisaHari < 0 -> {
                 val telat = -sisaHari
                 btnMulaiHaid.visibility = View.VISIBLE
@@ -829,7 +832,6 @@ class HomeFragment : Fragment() {
                     else -> "Siklus Terlambat $telat Hari" to
                             "Siklus melewati perkiraan rata-rata. Tetap tenang, jaga hidrasi, dan istirahat cukup."
                 }
-
                 tvFaseStatus?.text = "Terlambat $telat hari"
                 tvTipsFase?.text = saranMedis
                 tvPengingatSub?.text = "Terlambat $telat hari"
@@ -847,7 +849,7 @@ class HomeFragment : Fragment() {
                 }
             }
 
-            // 4. Masa suci / menjelang haid normal
+            // 5. Masa suci / menjelang haid normal
             else -> {
                 val lastPeriodKeyBefore = markedPeriodDates.filter { it < todayKey }.maxOrNull()
                 val suciKe = if (lastPeriodKeyBefore != null) {
@@ -857,7 +859,6 @@ class HomeFragment : Fragment() {
                         ((resetTime(todayCal).timeInMillis - resetTime(lastPeriodCal).timeInMillis) / (1000 * 60 * 60 * 24)).toInt().coerceAtLeast(1)
                     } else 1
                 } else 1
-
                 btnMulaiHaid.visibility = View.VISIBLE
                 tvLabelAtasLingkaran?.text = "Prediksi Haid dalam"
                 tvAngkaLingkaran.text = sisaHari.toString()
@@ -877,7 +878,6 @@ class HomeFragment : Fragment() {
             .edit()
             .putInt("water_$dateKey", jumlah)
             .apply()
-
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
         FirebaseFirestore.getInstance().collection("users").document(uid)
             .collection("daily_logs").document(dateKey)

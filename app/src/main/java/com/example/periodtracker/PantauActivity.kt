@@ -20,15 +20,19 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import org.json.JSONArray
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.UUID
 
 class PantauActivity : AppCompatActivity() {
 
     private val allLogs = mutableListOf<DiaryEntry>()
     private lateinit var adapter: PantauAdapter
     private var searchQuery = ""
+
     private val displayFmt = SimpleDateFormat("d MMMM yyyy", Locale("id", "ID"))
     private val shortFmt = SimpleDateFormat("d MMM", Locale("id", "ID"))
     private val isoFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -56,6 +60,9 @@ class PantauActivity : AppCompatActivity() {
         )
         rv.layoutManager = LinearLayoutManager(this)
         rv.adapter = adapter
+
+        // Muat data lokal terlebih dahulu agar langsung tampil instan
+        loadLogsFromLocal(prefs)
 
         // 3. Tombol + Catat (BottomSheet Modern)
         findViewById<Button>(R.id.btnPantauTambahCatatan).setOnClickListener {
@@ -159,7 +166,6 @@ class PantauActivity : AppCompatActivity() {
         }
         refreshIbadahUI()
 
-        // Ganti Mazhab (BottomSheet Desain Modern)
         findViewById<TextView>(R.id.btnPantauGantiMazhab).setOnClickListener {
             showGantiMazhabBottomSheet(prefs) {
                 refreshIbadahUI()
@@ -167,7 +173,6 @@ class PantauActivity : AppCompatActivity() {
             }
         }
 
-        // Ubah Total Utang Puasa (BottomSheet Desain Modern)
         findViewById<TextView>(R.id.btnAturTotalPuasa).setOnClickListener {
             showSingleMetricBottomSheet(
                 emoji = "🌙",
@@ -207,7 +212,50 @@ class PantauActivity : AppCompatActivity() {
             }
         }
 
-        loadLogsFromFirestore()
+        // Sinkronkan juga dari Firestore di latar belakang
+        loadLogsFromFirestore(prefs)
+    }
+
+    // SIMPAN & MUAT DAFTAR CATATAN KE PENYIMPANAN LOKAL (OFFLINE-FIRST)
+    private fun saveLogsToLocal(prefs: android.content.SharedPreferences) {
+        val arr = JSONArray()
+        for (item in allLogs) {
+            val obj = JSONObject().apply {
+                put("id", item.id)
+                put("userId", item.userId)
+                put("tanggal", item.tanggal)
+                put("aliran", item.aliran)
+                put("gejala", item.gejala)
+                put("mood", item.mood)
+                put("catatan", item.catatan)
+            }
+            arr.put(obj)
+        }
+        prefs.edit().putString("pantau_diary_logs_json", arr.toString()).apply()
+    }
+
+    private fun loadLogsFromLocal(prefs: android.content.SharedPreferences) {
+        val raw = prefs.getString("pantau_diary_logs_json", null) ?: return
+        try {
+            val arr = JSONArray(raw)
+            allLogs.clear()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                allLogs.add(
+                    DiaryEntry(
+                        id = obj.optString("id"),
+                        userId = obj.optString("userId"),
+                        tanggal = obj.optString("tanggal"),
+                        aliran = obj.optString("aliran"),
+                        gejala = obj.optString("gejala"),
+                        mood = obj.optString("mood"),
+                        catatan = obj.optString("catatan")
+                    )
+                )
+            }
+            filterLogs()
+        } catch (_: Exception) {
+        }
     }
 
     // SINKRONISASI DENGAN KALENDER (Siklus, Ibadah, Haid Berikutnya)
@@ -223,8 +271,8 @@ class PantauActivity : AppCompatActivity() {
             }
             val todayStr = isoFmt.format(today.time)
             val sortedDates = markedSet.sorted()
-
             var lastStartCal: Calendar? = null
+
             if (sortedDates.isNotEmpty()) {
                 var groupStart = sortedDates.first()
                 var prevDate = sortedDates.first()
@@ -267,7 +315,6 @@ class PantauActivity : AppCompatActivity() {
                     val diff = ((today.timeInMillis - lastStartCal!!.timeInMillis) / (1000 * 60 * 60 * 24)).toInt() + 1
                     if (diff >= 1) hariKe = diff
                 }
-
                 tvStatusSiklus.text = "Haid Hr-$hariKe"
                 tvStatusSiklus.setTextColor(ContextCompat.getColor(this, R.color.primary_berry))
 
@@ -309,27 +356,48 @@ class PantauActivity : AppCompatActivity() {
         }
     }
 
-    // READ: Muat data catatan haid dari Firestore
-    private fun loadLogsFromFirestore() {
-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+    // READ: Muat data catatan haid dari Firestore dan gabungkan dengan lokal
+    private fun loadLogsFromFirestore(prefs: android.content.SharedPreferences) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
         val progress = findViewById<ProgressBar>(R.id.progressPantau)
-        progress.visibility = View.VISIBLE
+        if (uid == null) {
+            progress.visibility = View.GONE
+            filterLogs()
+            return
+        }
 
+        progress.visibility = View.VISIBLE
         FirebaseFirestore.getInstance().collection("period_logs")
             .whereEqualTo("userId", uid)
             .get()
             .addOnSuccessListener { snap ->
                 progress.visibility = View.GONE
-                allLogs.clear()
-                for (doc in snap.documents) {
-                    doc.toObject(DiaryEntry::class.java)?.let { allLogs.add(it) }
+                if (!snap.isEmpty) {
+                    val remoteLogs = mutableListOf<DiaryEntry>()
+                    for (doc in snap.documents) {
+                        val entry = DiaryEntry(
+                            id = doc.getString("id") ?: doc.id,
+                            userId = doc.getString("userId") ?: uid,
+                            tanggal = doc.getString("tanggal") ?: "",
+                            aliran = doc.getString("aliran") ?: "",
+                            gejala = doc.getString("gejala") ?: "",
+                            mood = doc.getString("mood") ?: "",
+                            catatan = doc.getString("catatan") ?: ""
+                        )
+                        remoteLogs.add(entry)
+                    }
+                    // Gabungkan catatan lokal yang mungkin belum terkirim ke Firestore
+                    val remoteIds = remoteLogs.map { it.id }.toSet()
+                    val unsyncedLocal = allLogs.filter { it.id !in remoteIds }
+                    allLogs.clear()
+                    allLogs.addAll(unsyncedLocal)
+                    allLogs.addAll(remoteLogs.reversed())
+                    saveLogsToLocal(prefs)
                 }
-                allLogs.reverse()
                 filterLogs()
             }
-            .addOnFailureListener { e ->
+            .addOnFailureListener {
                 progress.visibility = View.GONE
-                Toast.makeText(this, "Gagal memuat data: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
                 filterLogs()
             }
     }
@@ -338,7 +406,7 @@ class PantauActivity : AppCompatActivity() {
         val tvEmpty = findViewById<TextView>(R.id.tvEmptyPantau)
         val q = searchQuery.trim()
         val hasil = if (q.isEmpty()) {
-            allLogs
+            allLogs.toList()
         } else {
             allLogs.filter {
                 it.tanggal.contains(q, true) ||
@@ -348,9 +416,7 @@ class PantauActivity : AppCompatActivity() {
                         it.catatan.contains(q, true)
             }
         }
-
         adapter.updateData(hasil)
-
         if (hasil.isEmpty()) {
             tvEmpty.visibility = View.VISIBLE
             tvEmpty.text = if (allLogs.isEmpty()) {
@@ -458,6 +524,7 @@ class PantauActivity : AppCompatActivity() {
             setTypeface(null, Typeface.BOLD)
             setTextColor(ContextCompat.getColor(this@PantauActivity, R.color.text_main))
         }
+
         val subtitle = TextView(this).apply {
             text = "Lengkapi kondisi harianmu agar prediksi siklus makin akurat"
             textSize = 12f
@@ -554,9 +621,10 @@ class PantauActivity : AppCompatActivity() {
         }
 
         btnSimpan.setOnClickListener {
-            val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@setOnClickListener
+            val prefs = getSharedPreferences("PeriodTrackerPrefs", Context.MODE_PRIVATE)
+            val uid = FirebaseAuth.getInstance().currentUser?.uid ?: "local_user"
             val col = FirebaseFirestore.getInstance().collection("period_logs")
-            val docId = existing?.id?.takeIf { it.isNotEmpty() } ?: col.document().id
+            val docId = existing?.id?.takeIf { it.isNotEmpty() } ?: UUID.randomUUID().toString()
 
             val entry = DiaryEntry(
                 id = docId,
@@ -568,15 +636,30 @@ class PantauActivity : AppCompatActivity() {
                 catatan = etCatatan.text.toString().trim()
             )
 
-            col.document(docId).set(entry)
-                .addOnSuccessListener {
-                    Toast.makeText(this, "Catatan berhasil disimpan ✓", Toast.LENGTH_SHORT).show()
-                    dialog.dismiss()
-                    loadLogsFromFirestore()
-                }
-                .addOnFailureListener { e ->
-                    Toast.makeText(this, "Gagal menyimpan: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-                }
+            // 1. Langsung perbarui daftar lokal & tampilan RecyclerView (0 detik, tanpa nunggu jaringan)
+            val existingIndex = allLogs.indexOfFirst { it.id == docId }
+            if (existingIndex >= 0) {
+                allLogs[existingIndex] = entry
+            } else {
+                allLogs.add(0, entry)
+            }
+            saveLogsToLocal(prefs)
+
+            // Kosongkan pencarian jika sebelumnya sedang memfilter agar item baru langsung terlihat
+            val searchView = findViewById<SearchView>(R.id.searchPantauCatatan)
+            if (searchQuery.isNotEmpty()) {
+                searchQuery = ""
+                searchView.setQuery("", false)
+            }
+            filterLogs()
+
+            Toast.makeText(this, "Catatan berhasil disimpan ✓", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+
+            // 2. Sinkronkan ke Firestore di latar belakang jika akun login & internet aktif
+            if (FirebaseAuth.getInstance().currentUser != null) {
+                col.document(docId).set(entry)
+            }
         }
 
         root.addView(title)
@@ -785,6 +868,7 @@ class PantauActivity : AppCompatActivity() {
         root.addView(tvSub)
 
         data class MazhabOption(val nama: String, val maxHaid: Int, val minSuci: Int, val ket: String)
+
         val daftarMazhab = listOf(
             MazhabOption("Syafi'i", 15, 15, "Haid maks 15 hari • Masa suci min 15 hari (Umum di Indonesia)"),
             MazhabOption("Hanafi", 10, 15, "Haid maks 10 hari • Masa suci min 15 hari"),
@@ -950,16 +1034,14 @@ class PantauActivity : AppCompatActivity() {
             .setTitle("Hapus Catatan?")
             .setMessage("Yakin ingin menghapus catatan tanggal ${entry.tanggal}?")
             .setPositiveButton("Hapus") { _, _ ->
-                if (entry.id.isNotEmpty()) {
-                    FirebaseFirestore.getInstance().collection("period_logs").document(entry.id)
-                        .delete()
-                        .addOnSuccessListener {
-                            Toast.makeText(this, "Catatan dihapus 🗑️", Toast.LENGTH_SHORT).show()
-                            loadLogsFromFirestore()
-                        }
-                        .addOnFailureListener { e ->
-                            Toast.makeText(this, "Gagal menghapus: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-                        }
+                val prefs = getSharedPreferences("PeriodTrackerPrefs", Context.MODE_PRIVATE)
+                allLogs.removeAll { it.id == entry.id }
+                saveLogsToLocal(prefs)
+                filterLogs()
+                Toast.makeText(this, "Catatan dihapus 🗑️", Toast.LENGTH_SHORT).show()
+
+                if (entry.id.isNotEmpty() && FirebaseAuth.getInstance().currentUser != null) {
+                    FirebaseFirestore.getInstance().collection("period_logs").document(entry.id).delete()
                 }
             }
             .setNegativeButton("Batal", null)
